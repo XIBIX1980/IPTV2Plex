@@ -1,0 +1,6 @@
+*.db*
+.env*
+*.tar
+*.zip
+__pycache__/
+data/

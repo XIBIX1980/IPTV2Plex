@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/icon.svg"><title>IPTV2Plex · Sender</title>
+<script src="/preferences.js"></script>
+<style>
+:root{color-scheme:dark;--canvas:#10151e;--ink:#eef4fb;--border:#303948;--accent:#66e8c1;--muted:#a7b6cb;--field:#1a2331;--outline:#364153;--card:#192230;--badge:#29394d;--inactive:#b1bbca;--selected:#123d39;--selected-text:#70efc9;--selected-border:#24665c;--error:#ffb19a;--panel:#15202e;--detail:#7edfc4;--detail-text:#b8c5d5;--contrast:#102624;}
+:root[data-theme=light]{color-scheme:light;--canvas:#f3f6fa;--ink:#162639;--border:#cbd6e1;--accent:#006952;--muted:#475b71;--field:#ffffff;--outline:#b7c6d6;--card:#ffffff;--badge:#e6edf5;--inactive:#40576c;--selected:#dcf7ed;--selected-text:#00624d;--selected-border:#60b79d;--error:#a2301e;--panel:#e8f0f7;--detail:#006851;--detail-text:#415972;--contrast:#ffffff;}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--canvas:#f3f6fa;--ink:#162639;--border:#cbd6e1;--accent:#006952;--muted:#475b71;--field:#ffffff;--outline:#b7c6d6;--card:#ffffff;--badge:#e6edf5;--inactive:#40576c;--selected:#dcf7ed;--selected-text:#00624d;--selected-border:#60b79d;--error:#a2301e;--panel:#e8f0f7;--detail:#006851;--detail-text:#415972;--contrast:#ffffff;}}
+
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px system-ui}main{max-width:1050px;margin:auto;padding:28px 4%}
+header,section,article,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:22px}
+strong{font-size:23px;letter-spacing:-1px}strong span,a{color:var(--accent)}h1{font-size:34px;letter-spacing:-1px;margin:36px 0 6px}
+p,small,summary{color:var(--muted)}p{margin:0 0 24px}button,input,select,.download{font:inherit;color:inherit;background:var(--field);border:1px solid var(--outline);padding:10px 14px;border-radius:9px;min-width:0}
+button,select,summary{cursor:pointer}button:hover,select:hover{border-color:var(--accent)}button:disabled{opacity:.35}
+.download{background:var(--accent);color:var(--contrast);text-decoration:none;font-weight:650}section input{flex:1;min-width:160px}section{margin-bottom:20px}
+article{background:var(--card);padding:14px 18px;border-bottom:1px solid var(--border)}article:first-child{border-radius:14px 14px 0 0}article:last-child{border-radius:0 0 14px 14px}
+.info{flex:1;min-width:140px}.logo{background:var(--badge);font-size:12px;letter-spacing:.3px;font-weight:bold;border-radius:9px;width:62px;padding:12px 0;text-align:center}
+summary{font-size:13px;margin-top:5px}details a{overflow-wrap:anywhere;font-size:13px}details{max-width:100%}.controls{gap:6px}button{padding:7px 10px}
+[role=switch]{width:75px;color:var(--inactive)}[aria-checked=true]{background:var(--selected);color:var(--selected-text);border-color:var(--selected-border)}
+footer{font-size:13px;color:var(--muted);margin:20px 0}#error{color:var(--error)}
+@media(max-width:620px){.controls{width:100%;justify-content:flex-end}article{padding:12px}.logo{width:53px}}
+dialog{width:min(640px,95vw);background:var(--card);color:inherit;border:1px solid var(--outline);border-radius:16px;padding:24px}dialog::backdrop{background:#050a12bc}dialog input,video{display:block;width:100%;margin:5px 0 14px}img{width:50px;height:40px;object-fit:contain}.now{color:var(--accent);font-size:14px;margin-top:5px}#list article{flex-wrap:nowrap}.controls{justify-content:end}aside{margin-bottom:20px;line-height:1.9}#list .info{min-width:0;overflow-wrap:anywhere}
+@media(max-width:820px){#list article{flex-wrap:wrap}.controls{width:100%}.info{flex-basis:60%}}
+
+#streams{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin:18px 0}
+#streams summary{color:var(--ink);font-size:16px;margin:0}
+#usage{color:var(--accent);font-size:14px}
+#streams .controls{justify-content:flex-start;margin:18px 0 8px}
+#sessions div{border-top:1px solid var(--border);padding:10px 0;margin-top:8px;overflow-wrap:anywhere}
+#sessions small{display:block;line-height:1.7}
+
+#tabs{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 16px}
+#tabs [aria-pressed=true]{color:var(--contrast);background:var(--accent)}
+#catalogRows small{display:block;margin:4px 0}#catalogRows details div{font-size:14px;line-height:1.75;color:var(--detail-text)}
+#catalogRows .logo{padding:5px;flex:none}#catalogRows a{margin-right:12px}
+#catalogRows summary{color:var(--detail)}#library select{max-width:100%}#guides pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#guides details{margin-bottom:20px}#guides summary{margin-bottom:10px}#consent h2{margin-top:0}
+
+.sort-buttons{display:inline-flex;gap:3px}
+.sort-buttons button{width:35px;height:36px;padding:0;display:grid;place-items:center}
+.sort-buttons svg{width:19px;height:19px}
+.sort-buttons button:enabled:hover{color:var(--accent)}
+@media(max-width:980px){#list article{flex-wrap:wrap}#list .controls{width:100%;justify-content:flex-start}}
+
+.prefs{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.prefs label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.prefs select{font-size:14px;color:var(--ink);padding:7px 10px}
+[role=switch]{width:auto;min-width:75px}
+.logo{overflow-wrap:anywhere}
+@media(max-width:680px){.prefs{order:3;width:100%}.prefs label{flex:1}h1{font-size:28px}#tabs button{flex:auto}}
+
+#numberBox,#manualList label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#numberBox{flex-wrap:wrap;background:var(--panel);padding:14px 18px;border:1px solid var(--border);border-radius:12px;margin:12px 0 18px;line-height:1.55}
+#currentMode{color:var(--accent)}
+#manualList{max-height:42vh;overflow:auto}
+#manualList label{padding:7px 5px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+#manualList input{width:96px;flex:none;margin:0}
+#numberDialog h2{margin-top:0}
+#numberDialog p{margin:12px 0}
+#numberError{color:var(--error)}
+
+#coverageInfo{display:block;color:var(--accent);padding:0;text-align:left;background:none;border:0;margin-top:6px;font-size:14px}
+#coverageList details{padding:10px 12px;border-bottom:1px solid var(--border);margin:0;overflow-wrap:anywhere}
+#coverageList summary{color:var(--ink);font-size:14px;margin:0}
+#coverageList{background:var(--panel);border-radius:12px;margin:14px 0}
+#coverageList div{font-size:13px;margin:6px 0}
+#coverageList .warn,#coverageInfo.warn{color:var(--error)}
+#auditBlock{margin-bottom:26px}
+</style>
+<main>
+<header><strong style="display:flex;align-items:center;gap:12px"><img src="/icon.svg" style="width:54px;height:54px" alt=""><span style="color:inherit">IPTV<span>2</span>Plex</span></strong><div class="prefs">
+<label>Sprache<select id="ui-language"><option value="system">System</option><option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option></select></label>
+<label>Darstellung<select id="ui-theme"><option value="system">System</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
+</div><a class="download" href="/playlist.m3u" download>↓ M3U herunterladen</a></header>
+<h1>Senderverwaltung</h1>
+<aside><a href="/discover.json">Plex-Tuner</a> · <span id="host"></span> · <a href="/guide.xml">XMLTV</a> · <a href="/changelog" target="_blank" rel="noopener">Änderungsprotokoll</a><br><small id="epgStatus"></small><br><small id="guideInfo"></small><button id="coverageInfo"></button></aside>
+<details id="streams"><summary>Streaming · V {{VERSION}} &nbsp; <span id="usage"></span></summary>
+<div class="controls"><label for="buffer">Startpuffer für Plex</label>
+<select id="buffer" disabled></select><button id="applyBuffer" disabled>Speichern</button>
+<small role="status" id="saved"></small></div>
+<small>Gilt ab dem nächsten Start. Mehr Puffer kann Aussetzer verringern und die Live-Verzögerung erhöhen. Die Vorschau bleibt ungepuffert.</small>
+<div id="sessions"></div></details>
+<dialog id="editor"><form id="fields"><h2>Sender bearbeiten</h2>
+<label>Name<input name="name" required maxlength="64"></label>
+<label>HLS-Adresse<input name="url" required type="url" placeholder="https://…/master.m3u8"></label>
+<label>Logo-Adresse (optional)<input name="logo" type="url" placeholder="https://…"></label>
+<label id="regionField" hidden>EPG-Region <select name="region"></select></label>
+<label>XMLTV-Kanal-ID (optional)<input name="epg" placeholder="z. B. DasErste.de"></label>
+<button type="button" onclick="el('editor').close()">Abbrechen</button> <button class="download">Speichern</button>
+<div id="validation" role="alert"></div></form></dialog>
+<dialog id="player"><header><b id="playing"></b><button onclick="el('player').close()">Schließen</button></header>
+<video controls autoplay muted playsinline></video><small id="notice"></small></dialog>
+<div role="alert" id="error"></div><nav id="tabs"><button data-page="mine" aria-pressed="true">Meine Sender</button><button data-page="library">Senderkatalog</button><button data-page="guides">EPG-Quellen</button></nav>
+<div id="guides" hidden><h2>Programmdaten</h2><div id="auditBlock"><h3>Abdeckung der nächsten 72 Stunden</h3>
+<button id="auditButton">Jetzt prüfen</button> <small id="coveragePeriod"></small>
+<div id="coverageList"></div><small>Zeitliche Abdeckung inklusive Sendepausen und Hinweisen. Die Zeiten entsprechen deinem Gerät.</small></div>
+<p id="xmlFiles"></p>
+<p>Für weitere Länder eigene, erlaubte XMLTV-Dateien in <code>/config/xmltv/</code> ablegen. Unter „Meine Sender“ → „Bearbeiten“ die XMLTV-Kanal-ID eintragen. Ohne ID versucht IPTV2Plex den Sendernamen zuzuordnen.</p>
+<details><summary>Automatischer Import per HTTPS</summary><p>In <code>/config/xmltv.json</code> ein Objekt aus Kurzname und autorisierter Adresse speichern. Beispiel mit Platzhalter</p><pre>{"international":"https://example.org/guide.xml.gz"}</pre><p>Abruf beim Containerstart und alle sechs Stunden. Die letzte gültige Datei bleibt bei Fehlern erhalten.</p></details>
+<a href="/guide.xml">Gemeinsamen Plex-Guide öffnen</a></div>
+<div id="library" hidden>
+<p>Stand 27.12.2026 · Bild und Ton wurden aus Deutschland geprüft. Die Angaben bestätigen weder weltweite Verfügbarkeit noch eine Plex-Lizenz.</p>
+<section><input type="search" id="searchStation" placeholder="Im Katalog suchen …" aria-label="Katalog durchsuchen">
+<select id="country" aria-label="Land"></select><select id="lang" aria-label="Sprache"></select><select id="category" aria-label="Kategorie"></select>
+<select id="availability" aria-label="Verfügbarkeit"><option value="">Alle Sender</option><option value="ok">HLS erreichbar</option><option value="failed">Prüfung fehlgeschlagen</option></select></section>
+<p id="hits" role="status"></p><div id="catalogRows"></div></div>
+<dialog id="consent"><h2 id="stationName"></h2><p id="rights"></p><p>Nur aktivieren, wenn die Nutzung über IPTV2Plex und Plex für dich zulässig ist. Die Quelle erscheint im lokalen Tuner und in der M3U. Prüfe auch die Plex-Freigaben.</p>
+<div class="controls"><button id="cancelAdd">Abbrechen</button><button id="acceptAdd" class="download">Ich bin berechtigt · Aktivieren</button></div></dialog>
+<div id="mine"><div id="numberBox">
+<div><b>Plex-Kanalnummern</b> · <span id="currentMode"></span><br><small id="numberHelp"></small></div>
+<button id="editNumbers" disabled>Nummern ändern</button>
+</div>
+<dialog id="numberDialog">
+<form id="numberForm">
+<h2>Plex-Kanalnummern</h2>
+<select id="numberMode" aria-label="Plex-Kanalnummern"><option value="auto">Automatisch</option><option value="fixed">Fest</option><option value="manual">Manuell</option></select>
+<p id="modeHint"></p>
+<div id="manualList"></div>
+<p role="alert" id="numberError"></p>
+<div class="controls"><button type="button" id="cancelNumbers">Abbrechen</button><button class="download" id="saveNumbers">Speichern</button></div>
+</form>
+</dialog>
+
+<p id="count" aria-live="polite">Sender werden geladen …</p>
+<section><input id="query" type="search" aria-label="Sender suchen" placeholder="Sender suchen …">
+<select id="filter" aria-label="Status"><option value="">Alle Sender</option><option value="1">Aktiv</option><option value="0">Inaktiv</option></select>
+<button id="copy">Playlist-URL kopieren</button><button onclick="edit({id:0})">+ Sender</button></section>
+<p style="font-size:13px;margin-bottom:12px">Die äußeren Pfeile verschieben den Sender an den Anfang oder das Ende der gesamten Liste, auch bei aktiver Suche.</p><div id="list"></div></div>
+<footer>Automatische Qualitätswahl · HLS-Prüfung alle 6 Stunden · Nach Änderungen der Nummern in Plex die Senderliste prüfen.</footer>
+</main>
+<script>
+initPreferences()
+const el=id=>document.getElementById(id)
+let rows=[], guide={}
+let catalogItems=[], currentPage='mine'
+const regions=new Intl.DisplayNames([locale],{type:'region'})
+const languageNames=new Intl.DisplayNames([locale],{type:'language'})
+const flag=code=>String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0)))
+function label(key,value){return key==='country'?flag(value)+' '+regions.of(value):key==='lang'?(value==='ML'?t('Mehrsprachig'):languageNames.of(value.toLowerCase())):t(value)}
+async function fetchCatalog(){
+  try{
+    const response=await fetch('/api/catalog')
+    if(!response.ok)throw Error()
+    const info=await response.json()
+    catalogItems=info.items
+    el('xmlFiles').textContent=(t('EPG-Automatik')+' ')+(info.auto?t('aktiv'):t('aus'))+' · '+(info.guides.join(', ')||t('Keine eigenen Dateien'))
+    for(const [key,title] of Object.entries({country:t('Alle Länder'),lang:t('Alle Sprachen'),category:t('Alle Kategorien')})){
+      if(el(key).options.length)continue
+      el(key).add(new Option(title,''))
+      for(const value of [...new Set(catalogItems.map(r=>r[key]))].sort())el(key).add(new Option(label(key,value),value))
+    }
+    renderCatalog()
+  }catch{el('hits').textContent=t('Katalog nicht erreichbar')}
+}
+function changePage(page){
+  currentPage=page
+  if(page==="guides")auditGuide()
+  for(const button of document.querySelectorAll('#tabs button')){
+    const selected=button.dataset.page===page
+    button.setAttribute('aria-pressed',String(selected))
+    el(button.dataset.page).hidden=!selected
+  }
+  if(page!=='mine')fetchCatalog()
+}
+for(const button of document.querySelectorAll('#tabs button'))button.onclick=()=>changePage(button.dataset.page)
+function renderCatalog(){
+  if(currentPage!=='library')return
+  const filter=el('availability').value
+  const matches=catalogItems.filter(x=>x.name.toLowerCase().includes(el('searchStation').value.trim().toLowerCase()) &&
+    ['country','lang','category'].every(k=>!el(k).value||x[k]===el(k).value) &&
+    (!filter||(filter==='ok'?x.status==='HLS erreichbar':x.status.includes('fehlgeschlagen'))))
+  el('hits').textContent=matches.length+(' '+t('von')+' ')+catalogItems.length+(' '+t('Sendern'))
+  const box=el('catalogRows')
+  box.replaceChildren()
+  for(const x of matches){
+    const row=document.createElement('article')
+    row.innerHTML='<div class="logo"></div><div class="info"><b></b><small></small><details><summary></summary><div></div></details></div><button></button>'
+    const get=s=>row.querySelector(s)
+    const logo=get('.logo')
+    logo.textContent=x.country
+    if(x.logo){
+      const img=new Image()
+      img.loading='lazy';img.referrerPolicy='no-referrer';img.alt=x.name
+      img.onerror=()=>img.remove()
+      img.onload=()=>logo.firstChild.nodeType===3&&logo.firstChild.remove()
+      img.src=x.logo;logo.append(img)
+    }
+    get('b').textContent=x.name
+    get('small').textContent=[label('country',x.country),label('lang',x.lang),t(x.category)].join(' · ')
+    get('summary').textContent=[x.format||t('Kein Format bestätigt'),t(x.status)||t(x.note)].join(' · ')
+    const detail=get('details div')
+    detail.textContent=t(x.origin)+' · '+t(x.rights)+' · '+t(x.note)+(x.checked?(' · '+t('HLS-Prüfung')+' ')+new Date(x.checked*1000).toLocaleString(locale):'')+(x.ard?(' · '+t('ARD-EPG')):'')
+    detail.append(document.createElement('br'))
+    for(const [href,title] of [[x.terms,t('Bedingungen')],[x.url,'HLS']]){
+      if(!href)continue
+      const a=document.createElement('a')
+      a.href=href;a.textContent=title;a.target='_blank';a.rel='noopener noreferrer'
+      detail.append(a,'  ')
+    }
+    const existing=rows.find(r=>r.url===x.url&&x.url)
+    const button=get('button')
+    button.textContent=existing?.active?t('Deaktivieren'):t('Aktivieren')
+    button.setAttribute('aria-label',button.textContent+' '+x.name)
+    button.onclick=()=>{
+      if(existing)return load({id:existing.id,field:'active',value:!existing.active})
+      el('stationName').textContent=x.name
+      el('rights').textContent=t(x.rights)
+      el('acceptAdd').onclick=async()=>{
+        el('acceptAdd').disabled=true
+        await load({id:0,field:'catalog',value:x.key,permission:true})
+        el('acceptAdd').disabled=false
+        el('consent').close()
+      }
+      el('consent').showModal()
+    }
+    box.append(row)
+  }
+}
+el('cancelAdd').onclick=()=>el('consent').close()
+for(const id of ['searchStation','country','lang','category','availability'])el(id).oninput=renderCatalog
+
+el('host').textContent=location.host
+function edit(r){
+  const form=el('fields')
+  for(const key of ['name','url','epg','logo'])form.elements.namedItem(key).value=r[key]||''
+  const region=form.elements.namedItem('region')
+  region.replaceChildren()
+  region.disabled=el('regionField').hidden=!Object.keys(r.regions||{}).length
+  for(const [key,name] of Object.entries(r.regions||{}))region.add(new Option(name,key))
+  region.value=r.region||r.defaultRegion||''
+  el('validation').textContent=''
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    if(await load({id:r.id,field:'edit',value:Object.fromEntries(new FormData(form))}))el('editor').close()
+    else el('validation').textContent=t('Bitte öffentliche HTTPS-Adressen und Kanal-ID prüfen.')
+  }
+  el('editor').showModal()
+}
+const video=document.querySelector('video')
+el('player').onclose=()=>{video.removeAttribute('src');video.load()}
+function play(r){
+  el('playing').textContent=r.name
+  el('notice').textContent=t('Verbindung wird aufgebaut …')
+  video.onerror=()=>el('notice').textContent=t('Stream nicht verfügbar, Tuner belegt oder Format nicht unterstützt.')
+  video.onplaying=()=>el('notice').textContent=video.videoWidth+' × '+video.videoHeight+(' · '+t('Live'))
+  el('player').showModal()
+  video.src='/preview/'+r.id+'.mp4'
+}
+const modes={
+  auto:['Automatisch','Nur aktive Sender zählen, ab 1 in Listenreihenfolge.'],
+  fixed:['Fest','Die ursprünglichen Sender-IDs bleiben als Kanalnummern erhalten.'],
+  manual:['Manuell','Eigene Nummern bleiben beim Sortieren erhalten.']
+}
+const numberMode=el('numberMode')
+const numbersDialog=el('numberDialog')
+function showMode(){
+  const manual=numberMode.value==='manual'
+  el('modeHint').textContent=t(modes[numberMode.value][1])+(manual?' '+t('Jede Nummer von 1 bis 9999 darf nur einmal vorkommen. Inaktive Sender behalten ihre Nummer.'):'')
+  el('manualList').hidden=!manual
+  for(const field of el('manualList').querySelectorAll('input'))field.disabled=!manual
+  el('numberError').textContent=''
+}
+numberMode.onchange=showMode
+el('cancelNumbers').onclick=()=>numbersDialog.close()
+el('editNumbers').onclick=()=>{
+  numberMode.value=rows[0].numbering
+  const list=el('manualList')
+  list.replaceChildren()
+  for(const row of rows){
+    const label=document.createElement('label')
+    label.textContent=row.name+(row.active?'':' · '+t('Inaktiv'))
+    const field=document.createElement('input')
+    Object.assign(field,{type:'number',min:1,max:9999,step:1,required:true,value:row.manual,name:String(row.id)})
+    label.append(field)
+    list.append(label)
+  }
+  showMode()
+  numbersDialog.showModal()
+  list.scrollTop=0
+}
+el('numberForm').onsubmit=async event=>{
+  event.preventDefault()
+  const value={mode:numberMode.value}
+  if(value.mode==='manual'){
+    const used=new Set()
+    value.numbers={}
+    for(const input of el('manualList').querySelectorAll('input')){
+      const n=input.valueAsNumber
+      if(used.has(n)||!Number.isInteger(n)||n<1||n>9999){
+        el('numberError').textContent=t('Doppelte oder ungültige Kanalnummer.')+' '+n
+        input.focus()
+        return
+      }
+      used.add(n)
+      value.numbers[input.name]=n
+    }
+  }
+  el('saveNumbers').disabled=true
+  if(await load({id:0,field:'numbering',value}))numbersDialog.close()
+  else el('numberError').textContent=t('Bitte neu laden und erneut versuchen.')
+  el('saveNumbers').disabled=false
+}
+
+async function load(change){
+  try{
+    el('error').textContent=''
+    const r=await fetch('/api/channels',change?{method:'POST',headers:{'X-IPTV2Plex':'1','Content-Type':'application/json'},body:JSON.stringify(change)}:{})
+    if(!r.ok)throw Error()
+    rows=await r.json()
+    if(change)auditGuide()
+    const mode=modes[rows[0]?.numbering||'auto']
+    el('currentMode').textContent=t(mode[0])
+    el('numberHelp').textContent=t(mode[1])
+    el('editNumbers').disabled=!rows.length
+    draw()
+    renderCatalog()
+    return true
+  }catch{el('error').textContent=t('Anfrage fehlgeschlagen. Verbindung und Eingabe prüfen.')}
+}
+function draw(){
+  const q=el('query').value.toLowerCase(), f=el('filter').value
+  const shown=rows.filter(r=>(!f||String(r.active)===f)&&(r.name+' '+t(r.family)).toLowerCase().includes(q))
+  el('count').textContent=rows.filter(r=>r.active).length+(' '+t('von')+' ')+rows.length+(' '+t('Quellen aktiv')+' · ')+shown.length+(' '+t('angezeigt'))
+  el('list').replaceChildren(shown.length?'':t('Keine passenden Sender'))
+  for(const r of shown){
+    const row=document.createElement('article')
+    row.innerHTML='<div class="logo"></div><div class="info"><b></b><details><summary></summary><small></small><br><a></a></details></div><div class="controls"></div>'
+    const get=s=>row.querySelector(s)
+    get('.logo').textContent=t(r.family)
+    if(r.logo){
+      const img=new Image()
+      img.referrerPolicy='no-referrer'
+      img.alt=t(r.family)
+      img.onload=()=>get('.logo').replaceWith(img)
+      img.src=r.logo
+    }
+    get('b').textContent=r.position+'. '+r.name
+    const formats=r.formats.split(' ').sort((a,b)=>parseInt(b)-parseInt(a))
+    get('summary').textContent=(formats[0]||'Auto')+' · '+(t(r.status)||t('Ungeprüft'))+(r.active?' · Plex '+t('Kanal')+' '+r.guideNumber:' · '+t('Inaktiv'))
+    get('summary').title=r.checked?new Date(r.checked*1000).toLocaleString(locale):''
+    const shows=guide['ip2sat.'+r.id]||[]
+    if(shows.length){
+      const block=document.createElement('details')
+      block.innerHTML='<summary class="now"></summary>'
+      shows.forEach(([a,b,title],i)=>{
+        const line=new Date(a*1000).toLocaleString(locale,{weekday:'short',hour:'2-digit',minute:'2-digit'})+' · '+title
+        if(!i)block.firstChild.textContent=line
+        else {const item=document.createElement('div');item.textContent=line;block.append(item)}
+      })
+      get('.info').append(block)
+    }
+    get('small').textContent=formats.join(' / ')
+    get('a').href=get('a').textContent=r.url
+    function btn(text,label,action,off=false){
+      const b=document.createElement('button')
+      b.textContent=text;b.title=label;b.setAttribute('aria-label',label+' '+r.name)
+      b.onclick=action;b.disabled=off;get('.controls').append(b);return b
+    }
+    const save=(field,value)=>load({id:r.id,field,value})
+    const group=document.createElement('div')
+    group.className='sort-buttons'
+    get('.controls').append(group)
+    function arrow(label,value,up,edge){
+      const disabled=(up?r.position===1:r.position===rows.length)||(!edge&&!!(q||f))
+      const b=btn('',label,()=>save('move',value),disabled)
+      b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V7M6 13L12 7L18 13'+(edge?'M5 3H19':'')+'"/></svg>'
+      if(!up)b.firstChild.style.transform='rotate(180deg)'
+      group.append(b)
+    }
+    arrow(t('Ganz nach oben'),'first',true,true)
+    arrow(t('Nach oben'),-1,true,false)
+    arrow(t('Nach unten'),1,false,false)
+    arrow(t('Ganz nach unten'),'last',false,true)
+    btn(t('▶ Live'),t('Vorschau'),()=>play(r),!r.active)
+    btn(t('Bearbeiten'),t('Bearbeiten'),()=>edit(r))
+    const toggle=btn(r.active?t('Aktiv'):t('Aus'),t('Quelle aktiv'),()=>save('active',!r.active))
+    toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(!!r.active))
+    el('list').append(row)
+  }
+}
+el('query').oninput=el('filter').onchange=draw
+el('copy').onclick=async()=>{
+  const url=location.origin+'/playlist.m3u'
+  try{await navigator.clipboard.writeText(url);el('copy').textContent=t('Kopiert ✓')}
+  catch{prompt(t('Playlist-URL kopieren'),url)}
+}
+let auditRequest=0
+async function auditGuide(){
+  const request=++auditRequest
+  try{
+    const response=await fetch('/api/coverage',{cache:'no-store'})
+    if(!response.ok)throw Error()
+    const result=await response.json()
+    if(request!==auditRequest)return
+    const list=el('coverageList')
+    const clock=time=>new Date(time*1000).toLocaleString(locale,{dateStyle:'short',timeStyle:'medium'})
+    const range=([a,b])=>clock(a)+' – '+clock(b)
+    el('coveragePeriod').textContent=range([result.start,result.end])
+    list.replaceChildren()
+    const notices=result.channels.filter(r=>r.notices.length).length
+    const count=result.channels.length
+    const info=el('coverageInfo')
+    info.textContent=count?[t('EPG-Diagnose'),t('Sender mit Zeitproblemen')+' '+result.warnings+'/'+count,t('Hinweise')+' '+notices].join(' · '):t('Keine aktiven Sender')
+    info.classList.toggle('warn',!!result.warnings)
+    for(const r of result.channels){
+      const row=document.createElement('details'), summary=document.createElement('summary')
+      const issue=r.gaps.length||r.overlaps.length||r.invalid
+      summary.classList.toggle('warn',!!issue)
+      summary.textContent=[r.number+'. '+r.name,r.coverage.toLocaleString(locale)+' %',
+        t('Lücken')+' '+r.gaps.length,t('Überschneidungen')+' '+r.overlaps.length,
+        ...(r.invalid?[t('Ungültige Zeiten')]:[]),...r.notices].join(' · ')
+      row.append(summary)
+      for(const [title,entries] of [['Lücken',r.gaps],['Überschneidungen',r.overlaps]]){
+        for(const pair of entries){
+          const line=document.createElement('div')
+          line.textContent=t(title)+' · '+range(pair)
+          row.append(line)
+        }
+      }
+      if(!issue)row.append(range([result.start,result.end]))
+      list.append(row)
+    }
+  }catch{
+    if(request!==auditRequest)return
+    el('coverageList').replaceChildren()
+    el('coveragePeriod').textContent=''
+    el('coverageInfo').textContent=t('Diagnose nicht erreichbar')
+    el('coverageInfo').classList.add('warn')
+  }
+}
+el('auditButton').onclick=auditGuide
+el('coverageInfo').onclick=()=>{changePage('guides');el('auditBlock').scrollIntoView()}
+
+async function refresh(){
+  auditGuide()
+  try{
+    const e=await (await fetch('/api/epg')).json()
+    const date=n=>new Date(n*1000).toLocaleString(locale,{dateStyle:'short',timeStyle:'short'})
+    el('epgStatus').textContent=({ok:(t('TV-Programm aktualisiert am')+' ')+(e.updated?date(e.updated):''),running:t('TV-Programm wird geladen …'),starting:t('EPG startet …'),off:t('Manueller XMLTV-Import'),retry:t('EPG-Abruf fehlgeschlagen')})[e.state]+(e.next?(' · '+t('Nächster Abruf')+' ')+date(e.next):'')
+    guide=await (await fetch('/api/guide')).json()
+    el('guideInfo').textContent=Object.keys(guide).length?t('Programm · Sendung für weitere Zeiten aufklappen'):t('Noch keine aktuellen Sendungen verfügbar.')
+  }catch{el('guideInfo').textContent=t('XMLTV-Datei nicht lesbar')}
+  if(!document.querySelector('dialog[open],article details[open]'))load()
+}
+refresh()
+setInterval(refresh,60000)
+
+const bufferSelect=el('buffer')
+for(let i=0;i<=8;i++)bufferSelect.add(new Option(i?i+' s'+(i===3?(' · '+t('Standard')):''):t('Aus'),i))
+async function diagnostics(){
+  try{
+    const response=await fetch('/api/streaming',{cache:'no-store'})
+    if(!response.ok)throw Error()
+    const d=await response.json()
+    if(bufferSelect.disabled){
+      bufferSelect.value=d.seconds
+      bufferSelect.disabled=el('applyBuffer').disabled=false
+    }
+    el('usage').textContent=d.active.length+' / '+d.tuners+(' '+t('Tuner belegt'))
+    const list=el('sessions')
+    list.replaceChildren()
+    const seconds=v=>v==null?'–':v.toLocaleString(locale)+' s'
+    for(const [title,items] of [[t('Aktiv'),d.active],[t('Zuletzt'),d.recent]]){
+      for(const x of items){
+        const line=document.createElement('div'), info=document.createElement('small')
+        line.textContent=title+' · '+x.name+' · '+t(x.mode)+' · '+t(x.status)
+        info.textContent=(t('Erste Daten')+' ')+seconds(x.first)+(' · '+t('Ausgabe ab')+' ')+seconds(x.startup)+(' · '+t('Puffer')+' ')+seconds(x.buffer)+(' · '+t('Längste Eingangspause')+' ')+seconds(x.gap)+' · '+x.mb.toLocaleString(locale)+' MB · '+t('Startwiederholungen')+' '+x.retries
+        line.append(info)
+        list.append(line)
+      }
+    }
+    if(!list.children.length)list.textContent=t('Seit dem Start noch keine Streams.')
+  }catch{el('usage').textContent=t('Diagnose nicht erreichbar')}
+}
+el('applyBuffer').onclick=async()=>{
+  const seconds=Number(bufferSelect.value)
+  try{
+    const r=await fetch('/api/streaming',{method:'POST',headers:{'X-IPTV2Plex':'1','Content-Type':'application/json'},body:JSON.stringify({seconds})})
+    if(!r.ok)throw Error()
+    el('saved').textContent=(t('Gespeichert')+' · ')+seconds+' s'
+  }catch{el('saved').textContent=t('Speichern fehlgeschlagen')}
+}
+bufferSelect.onchange=()=>el('saved').textContent=''
+diagnostics()
+setInterval(()=>{if(!document.hidden)diagnostics()},2000)
+</script></html>
